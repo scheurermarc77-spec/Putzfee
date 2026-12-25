@@ -4,7 +4,7 @@ const endpoint='https://kfpxheegmeupnuzqjqqt.supabase.co/rest/v1/'
 const headers={apikey:'sb_publishable_vlP2dIHDTK-VY5LK-jeS_w_tN04WaK0','Content-Type':'application/json'}
 'use client'
 import {useState,useEffect,useRef} from 'react'
-import {Settings,Trash2,X,Plus,ChevronLeft,ChevronRight,ChevronDown,CalendarDays,History,CloudCheck,Wallet,Check,Save} from 'lucide-react'
+import {SprayCan,Layers,Hourglass,Settings,Trash2,X,Plus,ChevronLeft,ChevronRight,ChevronDown,CalendarDays,History,CloudCheck,Wallet,Check,Save} from 'lucide-react'
 import './extra.css'
 import {Timer,type Clock,type Action} from './Timer'
 type Item={id:string,title:string,note:string,part:number}
@@ -149,21 +149,31 @@ export default function Home(){
  const error=state.includes('fehl')||state.includes('unterbrochen')
  function list(date:string,mini=false){
  const saved=days[date],tasks=saved?.tasks||plan.tasks
- return <div className={mini?'mini':'list'}><Timer key={date} clock={saved?.timer} offset={clockOffset} disabled={busy} send={action=>stamp(date,action)} mini={mini}/>{tasks.map(({id,title,note,part},i)=>{
+ return <div className={mini?'mini':'list'}><Timer key={date} clock={saved?.timer} offset={clockOffset} disabled={busy} send={action=>stamp(date,action)} mini={mini}/>{parts.map((name,idx)=>{
+ const group=tasks.filter(t=>t.part===idx+1)
+ if(!group.length)return null
+ const Icon=[SprayCan,Layers,Hourglass][idx]
+ const done=group.filter(t=>saved?.done[t.id]).length
+ return <div key={idx} className={'zone zone'+(idx+1)} role="group" aria-label={name}>
+ <h3><span className="mark"><Icon aria-hidden="true"/></span>
+ <span><small>Teil {idx+1}</small>{name}</span>
+ <span className={'score'+(done===group.length?' achieved':'')} aria-label={done+' von '+group.length+' erledigt'}>{done===group.length&&<Check/>}{done}/{group.length}</span></h3>
+ {group.map(task=>{
+ const {id,title,note}=task,i=tasks.indexOf(task)
  const details=[...new Set(lines(note))]
  const points=details.filter(t=>saved?.done[id+':'+t]).length
  const mixed=points>0&&points<details.length
- return <div key={id}>
- {tasks[i-1]?.part!==part&&<h3>Teil {part} · {parts[part-1]}</h3>}
- <div className={'task '+(saved?.done[id]?'ticked':'')}>
+ return <div key={id} className={'task '+(saved?.done[id]?'ticked':'')}>
  <input type="checkbox" ref={el=>{if(el)el.indeterminate=mixed}} disabled={busy} checked={!!saved?.done[id]} onChange={()=>write(date,id)} aria-label={title}/>
- <label><button disabled={busy} onClick={()=>write(date,id)}>{i+1}. {title}</button></label>
+ <label><button disabled={busy} onClick={()=>write(date,id)}><span className="ordinal">{i+1}.</span><span>{title}</span></button></label>
  {details.length>0&&<details className="subs" key={date+id}>
- <summary aria-label={'Detailaufgaben zu '+title+', '+points+' von '+details.length+' erledigt'}><span>{points}/{details.length} Detailaufgaben</span><ChevronDown/></summary>
+ <summary aria-label={'Detailaufgaben zu '+title+', '+points+' von '+details.length+' erledigt'}><span>{points}/{details.length} Detailaufgaben</span><span className="submeter" aria-hidden="true"><span style={{width:(100*points/details.length)+'%'}}/></span><ChevronDown/></summary>
  <div>{details.map((text,index)=>{
  const k=id+':'+text,yes=!!saved?.done[k]
- return <label key={k} className={'subrow '+(yes?'ticked':'')}><input type="checkbox" disabled={busy} checked={yes} onChange={()=>write(date,k)}/><span>{i+1}.{index+1}</span><span>{text}</span></label>
- })}</div></details>}</div></div>})}
+ const area=text.match(/^(Unten|Oben|Küche|Bad) – /)?.[1]
+ const showArea=area&&details.filter(x=>x.startsWith(area+' – ')).length>1
+ return <div key={k}>{showArea&&!details[index-1]?.startsWith(area+' – ')&&<div className="area">{area}</div>}<label className={'subrow '+(yes?'ticked':'')}><input type="checkbox" disabled={busy} checked={yes} onChange={()=>write(date,k)} aria-label={text}/><span>{i+1}.{index+1}</span><span>{showArea?text.slice(area.length+3):text}</span></label></div>
+ })}</div></details>}</div>})}</div>})}
  <label className={'pay '+(saved?.paid?'ticked':'')}><input type="checkbox" disabled={busy} checked={!!saved?.paid} onChange={()=>write(date,'paid')}/>Bezahlt<Wallet/></label>
  {saved&&<button className="removeDay red" disabled={busy} onClick={()=>write(date,'remove')}><Trash2/>Tag löschen</button>}</div>
  }

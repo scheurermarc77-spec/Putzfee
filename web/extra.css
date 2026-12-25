@@ -46,3 +46,53 @@ body:has(dialog[open]){overflow:hidden}
 .mini .subs>div{padding-left:0}
 .config .detailEdit{display:block;font-size:14px;margin-top:10px;color:#514c63}
 @media(max-width:460px){.subs>div{padding-left:6px}.subrow{padding:10px 8px;gap:7px}}
+
+/* Putzbereiche und Aufgaben */
+.zone{--ink:#6042ae;--tint:#eee8ff;--edge:#ddd2fa;--solid:#7954d3;--wash:#faf8ff;margin-top:26px}
+.zone2{--ink:#185b99;--tint:#e1f1ff;--edge:#c8e3fa;--solid:#297bc2;--wash:#f6fbff}
+.zone3{--ink:#943f16;--tint:#ffead9;--edge:#f7d6b9;--solid:#c55923;--wash:#fffbf6}
+.zone h3{display:flex;align-items:center;gap:11px;letter-spacing:-.25px;text-transform:none;background:var(--tint);color:var(--ink);font-size:19px;line-height:1.25;border-radius:15px;margin:0 0 10px;padding:13px 14px}
+.zone .mark{display:grid;place-items:center;flex:none;background:var(--solid);color:white;width:40px;height:40px;border-radius:12px}
+.zone h3 small{display:block;color:inherit;font-size:12px;letter-spacing:1.1px;text-transform:uppercase;margin-bottom:2px;font-weight:700}
+.zone .score{display:flex;align-items:center;gap:4px;background:#ffffffdb;margin-left:auto;font-size:15px;font-weight:650;padding:6px 10px;border-radius:20px;font-variant-numeric:tabular-nums}
+.zone .achieved{background:#166744;color:#fff}
+.score svg{width:15px;height:15px}
+.zone .task{margin:9px 0;padding:0 14px;background:white;border:1px solid var(--edge);border-left:4px solid var(--solid);border-radius:14px;box-shadow:0 2px 5px #23214706;--purple:var(--ink)}
+.zone .task>label button{font-weight:650;font-size:17px;letter-spacing:-.2px;gap:7px;align-items:baseline;min-height:55px;padding:14px 0}
+.zone .task>label button .ordinal{color:var(--ink);font-size:16px;font-weight:700}
+.zone .task:has(.subs)>label button{min-height:38px;padding:12px 0 0}
+.zone .task:has(.subs)>input{margin-top:10px}
+.zone .task:has(.subs[open]){box-shadow:0 3px 12px #2220490b}
+.zone .subs summary{gap:10px;justify-content:start;color:var(--ink);height:44px}
+.zone .subs summary svg{margin-left:auto}
+.zone .submeter{width:min(23%,90px);height:5px;flex-shrink:1;background:var(--edge);overflow:hidden;border-radius:5px}
+.submeter span{display:block;height:100%;background:var(--solid);border-radius:5px}
+.zone .subs>div{padding:5px 0 10px 12px;border-top:1px solid var(--edge);gap:3px}
+.zone .area{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px;font-weight:700;padding:10px 4px 7px}
+.zone .area:after{content:'';height:1px;background:var(--edge);flex:1}
+.zone .subrow{background:var(--wash);min-height:46px;border-radius:9px;grid-template-columns:20px 29px minmax(0,1fr);padding:10px;gap:8px}
+.zone .subrow input{width:19px;height:19px;border-radius:6px}
+.zone .subrow span:first-of-type{color:var(--ink);font-weight:600;opacity:1}
+.zone .task.ticked,.zone .subrow.ticked{--solid:#20825a;--ink:#145d40;--edge:#bce7d2;background:#def7e9;color:var(--ink)}
+.zone .task.ticked .subrow{background:#f3fcf7}
+.zone .task.ticked{border-left-color:var(--solid)}
+.zone .task.ticked .submeter{background:#bee5d0}
+.mini .zone h3{padding:10px 9px;font-size:16px;gap:7px}
+.mini .mark{width:32px;height:34px}
+.mini .score{font-size:14px;padding:5px 7px}
+.mini .zone .task{padding:0 9px;column-gap:7px}
+.mini .zone .subs summary{padding-left:31px}
+.mini .zone .submeter{display:none}
+.mini .zone .subs>div{padding-left:0}
+.mini .zone .task>label button{font-size:16px}
+@media(max-width:460px){
+ .zone{margin-top:22px}
+ .zone h3{padding:12px 10px;font-size:17px;gap:9px}
+ .zone .mark{width:36px;height:36px}
+ .zone .task{padding:0 10px;column-gap:8px}
+ .zone .subs summary{padding-left:32px;gap:7px}
+ .zone .subs>div{padding-left:4px}
+ .zone .subrow{padding:9px 7px;gap:6px}
+ .zone .score{font-size:14px;padding:5px 8px}
+}
+@media(max-width:365px){.zone .submeter{display:none}.zone h3{font-size:16px}.zone .mark{width:29px;height:32px}.zone .score{padding:4px 6px}}
