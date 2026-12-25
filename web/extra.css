@@ -96,3 +96,12 @@ body:has(dialog[open]){overflow:hidden}
  .zone .score{font-size:14px;padding:5px 8px}
 }
 @media(max-width:365px){.zone .submeter{display:none}.zone h3{font-size:16px}.zone .mark{width:29px;height:32px}.zone .score{padding:4px 6px}}
+.zone .subrow{grid-template-columns:20px minmax(4.2ch,max-content) minmax(0,1fr)}
+.zone .subrow span:first-of-type,.ordinal,.editPoint .line span{white-space:nowrap;overflow-wrap:normal;word-break:normal;flex-shrink:0;font-variant-numeric:tabular-nums}
+.areaTag{display:inline-block;background:var(--tint);color:var(--ink);font-size:14px;border-radius:9px;margin-left:7px;padding:2px 7px;max-width:100%;vertical-align:middle}
+.ticked .areaTag{background:white}
+.editSubs summary{position:static;display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;color:#6244a3;font-weight:600;font-size:15px}
+.editPoint{border-top:1px solid #e3dcf6;padding:6px 0}
+.editPoint .line span{font-size:14px;color:#584595;font-weight:600}
+.editPoint .line select{flex:1;min-width:0}
+.editSubs .add{font-size:14px;min-height:44px}

@@ -7,7 +7,7 @@ import {useState,useEffect,useRef} from 'react'
 import {SprayCan,Layers,Hourglass,Settings,Trash2,X,Plus,ChevronLeft,ChevronRight,ChevronDown,CalendarDays,History,CloudCheck,Wallet,Check,Save} from 'lucide-react'
 import './extra.css'
 import {Timer,type Clock,type Action} from './Timer'
-type Item={id:string,title:string,note:string,part:number}
+type Item={id:string,title:string,note:string,part:number,area?:string}
 type Row={timer:Clock,tasks:Item[],done:Record<string,boolean>,paid:boolean,generation:string}
 type Plan={nowMs:number,tasks:Item[],version:number,days:Record<string,Row>}
 const lines=(text:string)=>text.split('\n').map(t=>t.trim()).filter(Boolean)
@@ -38,25 +38,74 @@ function Celebration(){
  },[])
  return <div className="party" ref={rain}><strong role="status">🎉 Saubere Sache - danke.</strong></div>
 }
+const presets=['Unten','Oben','Küche','Bad','Keller','Aussen']
+function detail(text:string){
+ const m=text.match(/^(.{1,40}?)(\s+[-–—]\s+|:\s+)(.*)$/)
+ const name=m?.[1].trim()||''
+ return {area:presets.find(a=>a.toLowerCase()===name.toLowerCase())||name,title:m?m[3]:text,raw:text}
+}
+function grouped(note:string){
+ const groups=new Map<string,ReturnType<typeof detail>[]>()
+ for(const raw of new Set(lines(note))){
+  const row=detail(raw)
+  if(!groups.has(row.area))groups.set(row.area,[])
+  groups.get(row.area)!.push(row)
+ }
+ return [...groups.values()].flat()
+}
+function AreaSelect({value,options,change,label}:{value:string,options:string[],change:(s:string)=>void,label:string}){
+ return <select aria-label={label} value={value} onChange={e=>{
+  const val=e.target.value
+  if(val!=='__new__')return change(val)
+  const name=window.prompt('Name der neuen Untergruppe')?.trim()
+  if(!name)return
+  if(name.length>40||/\s[-–—]\s|:\s/.test(name)||name==='__new__')return window.alert('Bitte einen kurzen Namen ohne Trennzeichen eingeben.')
+  change(options.find(a=>a.toLowerCase()===name.toLowerCase())||name)
+ }}>
+ <option value="">Ohne Untergruppe</option>
+ {options.map(a=><option key={a}>{a}</option>)}
+ <option value="__new__">+ Eigene Untergruppe</option>
+ </select>
+}
+type Draft=Item & {rows:ReturnType<typeof detail>[]}
+function serialize(t:Draft){
+ const {rows,...item}=t
+ const note=rows.filter(r=>r.title.trim()).map(r=>{
+  const old=detail(r.raw)
+  if(old.area===r.area&&old.title===r.title.trim())return r.raw
+  return (r.area?r.area+' – ':'')+r.title.trim()
+ }).join('\n')
+ return {...item,title:item.title.trim(),note}
+}
 function Editor({plan,day,close,refresh}:{plan:Plan,day:string,close:()=>void,refresh:()=>Promise<void>}){
- const [base]=useState(plan),[items,edit]=useState(base.tasks),[also,apply]=useState(false)
+ const [base]=useState(plan),[items,edit]=useState<Draft[]>(()=>base.tasks.map(t=>({...t,rows:grouped(t.note)}))),[also,apply]=useState(false)
  const [open,unlock]=useState(false),[err,msg]=useState(''),[busy,wait]=useState(false)
  const pwd=useRef(''),dialog=useRef<HTMLDialogElement>(null)
  useEffect(()=>{dialog.current?.showModal();return()=>{pwd.current=''}},[])
- function change(id:string,patch:Partial<Item>){edit(old=>old.map(t=>t.id===id?{...t,...patch}:t))}
+ const options=[...new Set([...presets,...items.flatMap(t=>[t.area||'',...t.rows.map(r=>r.area)])].filter(Boolean))]
+ function change(id:string,patch:Partial<Draft>){edit(old=>old.map(t=>t.id===id?{...t,...patch}:t))}
  function add(){
   const id='t'+crypto.randomUUID()
-  edit(old=>[...old,{id,title:'',note:'',part:3}])
+  edit(old=>[...old,{id,title:'',note:'',part:3,rows:[]}])
   requestAnimationFrame(()=>document.getElementById(id)?.focus())
+ }
+ function modify(t:Draft,j:number,patch:Partial<Draft['rows'][number]>){
+  change(t.id,{rows:t.rows.map((r,k)=>k===j?{...r,...patch}:r)})
+ }
+ function append(t:Draft){
+  change(t.id,{rows:[...t.rows,{area:t.area||'',title:'',raw:''}]})
+  requestAnimationFrame(()=>document.getElementById(t.id+'-'+t.rows.length)?.focus())
  }
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return
   if(!open)pwd.current=String(new FormData(e.currentTarget).get('pw'))
   if(open&&(!items.length||items.some(t=>!t.title.trim())))return msg('Bitte gib jeder Aufgabe einen Titel.')
-  if(open&&items.some(t=>new Set(lines(t.note)).size!==lines(t.note).length))return msg('Eine Detailaufgabe kommt doppelt vor. Bitte unterscheide die beiden Zeilen.')
+  const prepared=items.map(serialize).sort((a,b)=>a.part-b.part)
+  if(open&&prepared.some(t=>t.note.length>2000))return msg('Bitte kürze die Detailaufgaben auf höchstens 2000 Zeichen pro Aufgabe.')
+  if(open&&prepared.some(t=>new Set(lines(t.note).map(x=>JSON.stringify([detail(x).area,detail(x).title]))).size!==lines(t.note).length))return msg('Eine Detailaufgabe kommt in derselben Untergruppe doppelt vor.')
   wait(true);msg('')
   try{
-   const result=await rpc('settings',{pw:pwd.current,...(open?{items:items.map(t=>({...t,title:t.title.trim(),note:lines(t.note).join('\n')})).sort((a,b)=>a.part-b.part),ver:base.version,target:also?day:null,gen:also?base.days[day]?.generation:null}:{})})
+   const result=await rpc('settings',{pw:pwd.current,...(open?{items:prepared,ver:base.version,target:also?day:null,gen:also?base.days[day]?.generation:null}:{})})
    if(result==='ok'){
     if(!open)unlock(true)
     else {await refresh();close()}
@@ -72,9 +121,17 @@ function Editor({plan,day,close,refresh}:{plan:Plan,day:string,close:()=>void,re
  <div className="line"><input required maxLength={120} id={t.id} aria-label={'Titel '+(i+1)} placeholder="Neue Aufgabe" value={t.title} onChange={e=>change(t.id,{title:e.target.value})}/>
  <button type="button" className="red" aria-label={t.title+' entfernen'} disabled={items.length===1} onClick={()=>edit(items.filter(x=>x.id!==t.id))}><Trash2/></button></div>
  <select aria-label="Bereich" value={t.part} onChange={e=>change(t.id,{part:Number(e.target.value)})}>{parts.map((p,j)=><option key={p} value={j+1}>{j+1} · {p}</option>)}</select>
- <label className="detailEdit">Detailaufgaben · eine pro Zeile
- <textarea maxLength={2000} aria-label={'Detailaufgaben '+(i+1)} placeholder="Optional" rows={Math.min(6,Math.max(2,lines(t.note).length))} value={t.note} onChange={e=>change(t.id,{note:e.target.value})}/>
- </label>
+ <div className="detailEdit">Untergruppe der Hauptaufgabe</div>
+ <AreaSelect value={t.area||''} label={'Untergruppe für Aufgabe '+(i+1)} options={options} change={area=>change(t.id,{area})}/>
+ <details className="editSubs">
+ <summary>Detailaufgaben ({t.rows.length})<ChevronDown/></summary>
+ {t.rows.map((r,j)=><div key={j} className="editPoint">
+ <div className="line"><span>{i+1}.{j+1}</span><AreaSelect label={'Untergruppe für '+(i+1)+'.'+(j+1)} value={r.area} options={options} change={area=>modify(t,j,{area})}/>
+ <button type="button" className="red" aria-label={'Detailaufgabe '+(j+1)+' entfernen'} onClick={()=>change(t.id,{rows:t.rows.filter((_,k)=>k!==j)})}><Trash2/></button></div>
+ <input id={t.id+'-'+j} aria-label={'Detailaufgabe '+(i+1)+'.'+(j+1)} value={r.title} placeholder="Detailaufgabe" required onChange={e=>modify(t,j,{title:e.target.value})}/>
+ </div>)}
+ <button className="add" type="button" onClick={()=>append(t)}><Plus/>Detailaufgabe hinzufügen</button>
+ </details>
  </fieldset>)}</div>
  <button type="button" className="add" disabled={items.length>=80} onClick={add}><Plus/>Aufgabe hinzufügen</button></>:<label>Passwort<input name="pw" type="password" autoComplete="current-password" autoFocus required/></label>}
  {err&&<p className="red" role="alert">{err}</p>}
@@ -160,19 +217,18 @@ export default function Home(){
  <span className={'score'+(done===group.length?' achieved':'')} aria-label={done+' von '+group.length+' erledigt'}>{done===group.length&&<Check/>}{done}/{group.length}</span></h3>
  {group.map(task=>{
  const {id,title,note}=task,i=tasks.indexOf(task)
- const details=[...new Set(lines(note))]
- const points=details.filter(t=>saved?.done[id+':'+t]).length
+ const details=grouped(note)
+ const points=details.filter(t=>saved?.done[id+':'+t.raw]).length
  const mixed=points>0&&points<details.length
  return <div key={id} className={'task '+(saved?.done[id]?'ticked':'')}>
  <input type="checkbox" ref={el=>{if(el)el.indeterminate=mixed}} disabled={busy} checked={!!saved?.done[id]} onChange={()=>write(date,id)} aria-label={title}/>
- <label><button disabled={busy} onClick={()=>write(date,id)}><span className="ordinal">{i+1}.</span><span>{title}</span></button></label>
+ <label><button disabled={busy} onClick={()=>write(date,id)}><span className="ordinal">{i+1}.</span><span>{title}{task.area&&<span className="areaTag">{task.area}</span>}</span></button></label>
  {details.length>0&&<details className="subs" key={date+id}>
  <summary aria-label={'Detailaufgaben zu '+title+', '+points+' von '+details.length+' erledigt'}><span>{points}/{details.length} Detailaufgaben</span><span className="submeter" aria-hidden="true"><span style={{width:(100*points/details.length)+'%'}}/></span><ChevronDown/></summary>
- <div>{details.map((text,index)=>{
- const k=id+':'+text,yes=!!saved?.done[k]
- const area=text.match(/^(Unten|Oben|Küche|Bad) – /)?.[1]
- const showArea=area&&details.filter(x=>x.startsWith(area+' – ')).length>1
- return <div key={k}>{showArea&&!details[index-1]?.startsWith(area+' – ')&&<div className="area">{area}</div>}<label className={'subrow '+(yes?'ticked':'')}><input type="checkbox" disabled={busy} checked={yes} onChange={()=>write(date,k)} aria-label={text}/><span>{i+1}.{index+1}</span><span>{showArea?text.slice(area.length+3):text}</span></label></div>
+ <div>{details.map(({raw,area,title:caption},index)=>{
+ const k=id+':'+raw,yes=!!saved?.done[k]
+ const heading=area||'Weitere'
+ return <div key={k}>{details[index-1]?.area!==area&&(area||details.some(r=>r.area))&&<div className="area">{heading}</div>}<label className={'subrow '+(yes?'ticked':'')}><input type="checkbox" disabled={busy} checked={yes} onChange={()=>write(date,k)} aria-label={raw}/><span>{i+1}.{index+1}</span><span>{caption}</span></label></div>
  })}</div></details>}</div>})}</div>})}
  <label className={'pay '+(saved?.paid?'ticked':'')}><input type="checkbox" disabled={busy} checked={!!saved?.paid} onChange={()=>write(date,'paid')}/>Bezahlt<Wallet/></label>
  {saved&&<button className="removeDay red" disabled={busy} onClick={()=>write(date,'remove')}><Trash2/>Tag löschen</button>}</div>
