@@ -1,0 +1,33 @@
+.gear{background:#f3efff;color:var(--purple);width:40px;height:40px;border-radius:14px;margin-left:6px;flex:none}
+.task{padding:0 8px;margin:3px -8px;transition:background .18s;grid-template-columns:24px minmax(0,1fr)}
+.task button,details p{overflow-wrap:anywhere}
+details p{white-space:pre-line}
+.ticked{background:#dcf7e8;color:#165738;border-radius:12px;border-color:transparent}
+.ticked input:checked{background:#168454;border-color:#168454}
+.ticked svg,.ticked button:hover{color:#156540}
+.red,.red:hover{color:#b5304a}
+.removeDay,.add{margin:12px auto 0;gap:8px;min-height:42px;font-size:15px}
+.removeDay svg{width:17px}
+.auto{margin:3px auto 0}
+dialog{border:0;color:inherit;border-radius:22px;padding:0;max-height:92dvh;width:min(94vw,510px);box-shadow:0 24px 70px #1f173927}
+dialog::backdrop{background:#1c133e66}
+body:has(dialog[open]){overflow:hidden}
+.config{padding:20px;display:flex;flex-direction:column;gap:12px;max-height:90dvh}
+.config>.line>svg,.add{color:var(--purple)}
+.config p{font-size:14px;margin:0;line-height:1.4}
+.config .primary{margin:0;min-height:48px}
+.config label{font-size:15px}
+.config input:not([type=checkbox]),.config textarea,.config select{appearance:auto;font:inherit;font-size:16px;color:inherit;display:block;width:100%;padding:10px 11px;border:1px solid #d8d5e5;border-radius:10px;margin:5px 0;height:auto;cursor:text;min-width:0;background:white}
+.config select{cursor:pointer}
+.config .line button{min-width:36px;height:38px}
+.config .line button:disabled{opacity:.3}
+.config .also{display:flex;align-items:center;gap:10px;font-size:14px}
+.also input{flex:none}
+.editList{overflow:auto;min-height:90px;overscroll-behavior:contain}
+.config fieldset{margin:6px 2px 14px;border:1px solid #e4dff1;border-radius:14px;background:#faf9ff;padding:10px;min-width:0}
+.config legend{font-size:14px;color:#6849bc;font-weight:600}
+.add{margin:0 auto;min-height:36px;font-weight:600}
+.party{position:fixed;inset:0;z-index:1000;pointer-events:none;overflow:hidden;display:grid;place-items:center}
+.party strong{font-size:clamp(17px,4vw,26px);background:#fff;color:#146341;padding:22px 20px;letter-spacing:0;text-transform:none;border-radius:20px;box-shadow:0 8px 48px #251f4940;z-index:2;max-width:95%;text-align:center}
+.party i{position:absolute;top:-18px;width:9px;height:15px;border-radius:2px}
+@media(max-width:420px){nav span svg{display:none}nav{gap:5px}.config{gap:8px;padding:15px}}

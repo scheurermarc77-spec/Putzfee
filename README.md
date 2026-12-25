@@ -2,10 +2,8 @@
 
 Gemeinsamer Kalender für Putztage. Jede Person mit dem Link kann die Aufgaben und den Zahlungsstatus lesen und ändern. Keine Anmeldung erforderlich.
 
-## Web-App auf GitHub Pages
+## GitHub Pages
 
-Die aktuelle Oberfläche steht in web/main.tsx und app/globals.css. Sie verwendet direkt die Supabase-Datenbank und benötigt keinen weiteren App-Server. Die Datenbankstruktur steht in web/schema.sql. Nur zur Ersteinrichtung in einer leeren Datenbank ausführen. Der veröffentlichbare Schlüssel ist für den Client bestimmt.
+GitHub Pages veröffentlicht den Stammordner von main. Die Startseite lädt die Dateien aus docs/. Nach Änderungen an web/main.tsx, web/extra.css oder app/globals.css mit npm ci und node web/build.mjs neu bauen und docs/ mit einchecken.
 
-Nach npm ci mit Node.js 22.13 oder neuer erzeugt node web/build.mjs die Dateien docs/plan.js und docs/plan.css. Den Inhalt von docs/ im Stammverzeichnis des Branches gh-pages veröffentlichen. Alternativ kann GitHub Pages aus main /docs ausliefern.
-
-Die ältere Serverversion in app und worker verwendet eine separate D1-Datenbank. Änderungen dort werden nicht automatisch in den neuen Kalender übernommen.
+Für eine leere Supabase-Instanz web/schema.sql und danach web/settings.sql einmalig anwenden. Einen bcrypt-Hash nur serverseitig in putzfee.config.pass hinterlegen. Ohne Hash sind die Einstellungen gesperrt. Die Web-App greift über pf_plan, pf_edit und pf_settings auf die Daten zu. Der öffentliche Kalender erlaubt allen Besuchern, Tage nach Bestätigung zu entfernen. Die Bestätigung erfolgt im Browser. Entfernte Tage sind im Kalender ausgeblendet und werden bei erneuter Nutzung des Datums durch einen neuen Eintrag ersetzt.
