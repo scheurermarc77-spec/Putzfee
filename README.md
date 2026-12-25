@@ -1,25 +1,11 @@
 # Putzfee
 
-Gemeinsamer Putzkalender mit neun nummerierten Aufgaben, aufklappbaren Hinweisen und einem Kästchen für die Zahlung. Ein vollständig abgehakter Tag erscheint grün.
+Gemeinsamer Kalender für Putztage. Jede Person mit dem Link kann die Aufgaben und den Zahlungsstatus lesen und ändern. Keine Anmeldung erforderlich.
 
-## Was wird gespeichert?
+## Web-App auf GitHub Pages
 
-Der Quellcode enthält die Putzanleitung. Die Web-App speichert die Tagesdaten separat in Cloudflare D1. Das Repository enthält nur die Datenbankstruktur. Änderungen an der laufenden App werden nicht automatisch mit GitHub abgeglichen.
+Die aktuelle Oberfläche steht in web/main.tsx und app/globals.css. Sie verwendet direkt die Supabase-Datenbank und benötigt keinen weiteren App-Server. Die Datenbankstruktur steht in web/schema.sql. Nur zur Ersteinrichtung in einer leeren Datenbank ausführen. Der veröffentlichbare Schlüssel ist für den Client bestimmt.
 
-## Lokal testen
+Nach npm ci mit Node.js 22.13 oder neuer erzeugt node web/build.mjs die Dateien docs/plan.js und docs/plan.css. Den Inhalt von docs/ im Stammverzeichnis des Branches gh-pages veröffentlichen. Alternativ kann GitHub Pages aus main /docs ausliefern.
 
-Node.js ab 22.13 und npm verwenden. Im Projektordner ausführen.
-
-```sh
-npm ci
-npm run build
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_natural_centennial.sql
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_burly_roxanne_simpson.sql
-npm run start
-```
-
-Beide Migrationsbefehle jeweils einmal pro neuer lokaler Datenbank ausführen. Die vom Server angezeigte lokale Adresse öffnen.
-
-## Betrieb
-
-Der Kalender ist ohne Anmeldung zugänglich. Alle mit dem Link können die Aufgaben und den Zahlungsstatus lesen und ändern. Die App benötigt eine D1-Datenbank mit der Bindung DB.
+Die ältere Serverversion in app und worker verwendet eine separate D1-Datenbank. Änderungen dort werden nicht automatisch in den neuen Kalender übernommen.
