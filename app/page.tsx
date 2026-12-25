@@ -20,27 +20,15 @@ export default function Home(){
  const [today,setToday]=useState(''),[day,select]=useState(''),[month,setMonth]=useState('')
  const [days,set]=useState<Days>({}),[state,status]=useState('Verbinden …'),[expanded,expand]=useState('')
  const lock=useRef(false),rev=useRef(0),[ready,enable]=useState(false)
- const [locked,showLock]=useState(false),[message,msg]=useState(''),[waiting,wait]=useState(false)
- function clear(){rev.current++;set({});enable(false);showLock(true);expand('')}
- async function session(code?:string){
-  wait(true);msg('')
-  try{
-   const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(code?{code}:{logout:true}),signal:AbortSignal.timeout(12000)})
-   if(!r.ok){msg(r.status===429?'Zu viele Versuche. Bitte in 10 Minuten erneut versuchen.':r.status===401?'Die PIN stimmt nicht.':'Verbindung fehlgeschlagen. Bitte erneut versuchen.');return}
-   if(code){await sync()}else clear()
-  }catch{msg('Verbindung fehlgeschlagen. Bitte erneut versuchen.')}
-  finally{wait(false)}
- }
  async function sync(){
   if(lock.current)return
   const ticket=++rev.current
   try{
    const r=await fetch('/api/days',{cache:'no-store',signal:AbortSignal.timeout(5000)})
-   if(r.status===401){if(ticket===rev.current)clear();return}
    if(!r.ok)throw Error()
    const data=await r.json() as Days
-   if(ticket===rev.current){set(data);showLock(false);enable(true);status('Synchronisiert')}
-  }catch{if(ticket===rev.current){status('Verbindung unterbrochen');msg('Verbindung unterbrochen.')}}
+   if(ticket===rev.current){set(data);enable(true);status('Synchronisiert')}
+  }catch{if(ticket===rev.current)status('Verbindung unterbrochen')}
  }
  useEffect(()=>{
   const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())
@@ -57,13 +45,11 @@ export default function Home(){
   status('Speichert …');set({...days,[date]:row})
   try{
    const r=await fetch('/api/days',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({day:date,slot,value}),signal:AbortSignal.timeout(12000)})
-   if(r.status===401){clear();return}
    if(!r.ok)throw Error()
    status('Gespeichert')
   }catch{set(days);status('Speichern fehlgeschlagen')}
   finally{lock.current=false}
  }
- if(locked)return <div className="gate"><form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const pin=String(new FormData(form).get('pin'));form.reset();session(pin)}}><img src="/bucket.png" width="146" alt=""/><h1>Putzfee</h1><label htmlFor="pin">Gemeinsame PIN eingeben</label><input id="pin" name="pin" autoComplete="current-password" type="password" inputMode="numeric" required minLength={8} maxLength={8} pattern="[0-9]{8}" placeholder="8 Ziffern"/><button className="primary" disabled={waiting}>{waiting?'Wird geprüft …':'Putzplan öffnen'}</button><p role="alert">{message}</p></form></div>
  if(!day)return <main>Putzfee lädt …</main>
  const [y,m]=month.split('-').map(Number)
  const offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7
@@ -81,7 +67,7 @@ export default function Home(){
  {!!info.length&&<details><summary aria-label={'Hinweise zu '+name}><ChevronDown/></summary>{info.map(t=><p key={t}>{t}</p>)}</details>}</div></div>)}
  <label className="pay">{box(date,9)}Bezahlt<Wallet/></label></div>
  }
- return <><header><nav><img src="/favicon.svg" width="38" alt=""/>Putzfee<span role="status" className={error?'error':''}><CloudCheck size={18}/>{state}</span><button className="exit" disabled={busy||waiting} onClick={()=>session()}>Abmelden</button></nav>{message&&<div role="alert">{message}</div>}</header>
+ return <><header><nav><img src="/favicon.svg" width="38" alt=""/>Putzfee<span role="status" className={error?'error':''}><CloudCheck size={18}/>{state}</span></nav></header>
  <main><aside><section className="calendar">
  <div className="line"><CalendarDays/><h2>{fmt(month+'-01',{month:'long',year:'numeric'})}</h2><button aria-label="Vorheriger Monat" onClick={()=>shift(-1)}><ChevronLeft/></button><button aria-label="Nächster Monat" onClick={()=>shift(1)}><ChevronRight/></button></div>
  <div className="grid">{'Mo Di Mi Do Fr Sa So'.split(' ').map(s=><small key={s}>{s}</small>)}

@@ -22,4 +22,4 @@ Beide Migrationsbefehle jeweils einmal pro neuer lokaler Datenbank ausführen. D
 
 ## Betrieb
 
-PUTZFEE_PIN als geheime Umgebungsvariable mit acht Ziffern setzen. Keine Zugangsdaten ins Repository einchecken. Der Server prüft die PIN und erstellt ein geschütztes Sitzungscookie für 90 Tage. Eine Änderung der PIN macht alle Sitzungen ungültig. HTTPS und eine D1-Datenbank mit der Bindung DB werden benötigt.
+Der Kalender ist ohne Anmeldung zugänglich. Alle mit dem Link können die Aufgaben und den Zahlungsstatus lesen und ändern. Die App benötigt eine D1-Datenbank mit der Bindung DB.
