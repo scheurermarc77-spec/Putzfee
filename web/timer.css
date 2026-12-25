@@ -1,0 +1,29 @@
+nav img{border-radius:24%}
+.clock{margin:20px 0 4px;border-radius:18px;background:#f8f7ff;border:1px solid #ebe7fb;padding:16px;--accent:#7050cc;font-variant-numeric:tabular-nums}
+.clock.running{--accent:#137459}
+.clock.paused{--accent:#995400}
+.clockline,.numbers,.controls,.stamp,.stamps summary{display:flex;align-items:center;gap:8px}
+.clockline svg{color:var(--accent)}
+.clockline span{margin-left:auto;font-size:14px;color:var(--accent);font-weight:600}
+.numbers,.stamp,.stamps summary{justify-content:space-between}
+.numbers{margin:12px 0;align-items:flex-end}
+.numbers strong{letter-spacing:-1px;color:#282542;font-size:clamp(28px,5vw,34px);line-height:1.1}
+.numbers small{display:block;margin-top:3px;color:#625d7d}
+.numbers>div+div{text-align:right}
+.numbers b{font-size:18px}
+.track{background:#e3def4;border-radius:8px;overflow:hidden;height:8px;margin-bottom:15px}
+.track div{height:100%;background:var(--accent);border-radius:inherit;transition:width .4s}
+.controls button{background:var(--purple);color:white;min-height:44px;border-radius:12px;font-weight:600;gap:7px;flex:1;font-size:15px}
+.controls button+button{color:#48357e;background:white;border:1px solid #dcd5f4}
+.controls button:disabled{opacity:.65}
+.controls svg{height:16px;width:16px;fill:currentColor}
+.stamps summary{position:static;width:100%;height:auto;margin-top:12px;font-size:14px;font-weight:600;color:#584493;min-height:28px}
+.stamp{font-size:14px;flex-wrap:wrap;border-top:1px solid #e6e2f3;padding:9px 0;gap:3px 10px}
+.stamp time{color:#575371}
+.stamp.sum{padding-bottom:0}
+.clock.compact{padding:12px;margin-top:10px}
+.clock.compact .numbers strong{font-size:24px}
+.clock.compact .controls{flex-wrap:wrap}
+.clock.compact .controls button{min-width:120px;font-size:14px}
+.archive .clock b{background:none;padding:0;color:inherit}
+@media(max-width:410px){.clock{padding:12px}.controls button{font-size:14px;gap:4px}.numbers strong{font-size:26px}.stamp time{font-size:13px}}

@@ -6,9 +6,10 @@ const headers={apikey:'sb_publishable_vlP2dIHDTK-VY5LK-jeS_w_tN04WaK0','Content-
 import {useState,useEffect,useRef} from 'react'
 import {Settings,Trash2,X,Plus,ChevronLeft,ChevronRight,ChevronDown,CalendarDays,History,CloudCheck,Wallet,Check,Save} from 'lucide-react'
 import './extra.css'
+import {Timer,type Clock,type Action} from './Timer'
 type Item={id:string,title:string,note:string,part:number}
-type Row={tasks:Item[],done:Record<string,boolean>,paid:boolean,generation:string}
-type Plan={tasks:Item[],version:number,days:Record<string,Row>}
+type Row={timer:Clock,tasks:Item[],done:Record<string,boolean>,paid:boolean,generation:string}
+type Plan={nowMs:number,tasks:Item[],version:number,days:Record<string,Row>}
 const lines=(text:string)=>text.split('\n').map(t=>t.trim()).filter(Boolean)
 const parts=['Grundreinigung','Böden','Bei Restzeit']
 const fmt=(d:string,o:Intl.DateTimeFormatOptions)=>new Date(d+'T12:00').toLocaleDateString('de-CH',o)
@@ -81,29 +82,49 @@ function Editor({plan,day,close,refresh}:{plan:Plan,day:string,close:()=>void,re
 }
 export default function Home(){
  const [today,setToday]=useState(''),[day,select]=useState(''),[month,setMonth]=useState('')
- const [plan,set]=useState<Plan>({tasks:[],version:0,days:{}}),[state,status]=useState('Verbinden …'),[expanded,expand]=useState('')
+ const [plan,set]=useState<Plan>({nowMs:0,tasks:[],version:0,days:{}}),[state,status]=useState('Verbinden …'),[expanded,expand]=useState('')
  const [editing,edit]=useState(false),[party,celebrate]=useState(0)
+ const [clockOffset,setOffset]=useState(0)
  const lock=useRef(false),rev=useRef(0),ready=!!plan.version,{days}=plan
  useEffect(()=>{if(party){const t=setTimeout(()=>celebrate(0),4200);return()=>clearTimeout(t)}},[party])
  async function sync(){
   if(lock.current)return
   const ticket=++rev.current
   try{
+   const start=Date.now()
    const data=await rpc('plan') as Plan
-   if(ticket===rev.current){set(data);status('Synchronisiert')}
+   if(ticket===rev.current){setOffset(data.nowMs-(start+Date.now())/2);set(data);status('Synchronisiert')}
   }catch{if(ticket===rev.current)status('Verbindung unterbrochen')}
  }
  useEffect(()=>{
   const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())
   setToday(d);select(d);setMonth(d.slice(0,7));sync()
-  const timer=setInterval(()=>{if(!document.hidden)sync()},12000)
+  const timer=setInterval(()=>{if(!document.hidden)sync()},6000)
+  const visible=()=>{if(!document.hidden)sync()}
+  document.addEventListener('visibilitychange',visible)
   window.addEventListener('focus',sync)
-  return ()=>{clearInterval(timer);window.removeEventListener('focus',sync)}
+  return ()=>{document.removeEventListener('visibilitychange',visible);clearInterval(timer);window.removeEventListener('focus',sync)}
  },[])
+ async function stamp(date:string,action:Action){
+  if(lock.current||!ready)return
+  const saved=days[date]
+  lock.current=true;rev.current++;status('Speichert …')
+  try{
+   const start=Date.now()
+   const data=await rpc('clock',{d:date,action,gen:saved?.generation??null,ver:plan.version,expected:saved?.timer.events.length??0}) as {row:Row,nowMs:number}
+   setOffset(data.nowMs-(start+Date.now())/2)
+   set({...plan,days:{...days,[date]:data.row}})
+   status('Gespeichert')
+  }catch{
+   lock.current=false
+   await sync()
+   window.alert('Zeitstempel nicht bestätigt. Bitte prüfe den aktuellen Verlauf, bevor du erneut stempelst.')
+  }finally{lock.current=false}
+ }
  async function write(date:string,k:string){
   if(lock.current||!ready)return
   const prev=days[date]
-  if(k==='remove'&&!window.confirm('Den '+fmt(date,{dateStyle:'long'})+' mit allen Häkchen und dem Zahlungsstatus löschen?'))return
+  if(k==='remove'&&!window.confirm('Den '+fmt(date,{dateStyle:'long'})+' mit allen Häkchen, Zeitstempeln und dem Zahlungsstatus löschen?'))return
   const checked=k==='paid'?!prev?.paid:!prev?.done[k]
   lock.current=true;rev.current++;status('Speichert …')
   try{
@@ -128,7 +149,7 @@ export default function Home(){
  const error=state.includes('fehl')||state.includes('unterbrochen')
  function list(date:string,mini=false){
  const saved=days[date],tasks=saved?.tasks||plan.tasks
- return <div className={mini?'mini':'list'}>{tasks.map(({id,title,note,part},i)=>{
+ return <div className={mini?'mini':'list'}><Timer key={date} clock={saved?.timer} offset={clockOffset} disabled={busy} send={action=>stamp(date,action)} mini={mini}/>{tasks.map(({id,title,note,part},i)=>{
  const details=[...new Set(lines(note))]
  const points=details.filter(t=>saved?.done[id+':'+t]).length
  const mixed=points>0&&points<details.length
@@ -146,7 +167,7 @@ export default function Home(){
  <label className={'pay '+(saved?.paid?'ticked':'')}><input type="checkbox" disabled={busy} checked={!!saved?.paid} onChange={()=>write(date,'paid')}/>Bezahlt<Wallet/></label>
  {saved&&<button className="removeDay red" disabled={busy} onClick={()=>write(date,'remove')}><Trash2/>Tag löschen</button>}</div>
  }
- return <><header><nav><img src="./favicon.svg" width="38" alt=""/>Putzfee<span role="status" className={error?'error':''}><CloudCheck size={18}/>{state}</span><button className="gear" title="Einstellungen" aria-label="Einstellungen" disabled={busy} onClick={()=>edit(true)}><Settings/></button></nav></header>
+ return <><header><nav><img src="./putzfee-180.png" width="38" alt=""/>Putzfee<span role="status" className={error?'error':''}><CloudCheck size={18}/>{state}</span><button className="gear" title="Einstellungen" aria-label="Einstellungen" disabled={busy} onClick={()=>edit(true)}><Settings/></button></nav></header>
  <main><aside><section className="calendar">
  <div className="line"><CalendarDays/><h2>{fmt(month+'-01',{month:'long',year:'numeric'})}</h2><button aria-label="Vorheriger Monat" onClick={()=>shift(-1)}><ChevronLeft/></button><button aria-label="Nächster Monat" onClick={()=>shift(1)}><ChevronRight/></button></div>
  <div className="grid">{'Mo Di Mi Do Fr Sa So'.split(' ').map(s=><small key={s}>{s}</small>)}
