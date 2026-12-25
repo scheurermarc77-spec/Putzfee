@@ -1,1 +1,1 @@
-{"name":"Putzfee","short_name":"Putzfee","start_url":"./","display":"standalone","background_color":"#f7f7fc","theme_color":"#f7f7fc","icons":[{"src":"./icon.png","type":"image/png","sizes":"512x512"},{"src":"./apple-touch-icon.png","type":"image/png","sizes":"180x180"}]}
+{"name":"Putzfee","short_name":"Putzfee","start_url":"./","scope":"./","display":"standalone","background_color":"#f7f7fc","theme_color":"#f7f7fc","icons":[{"src":"./putzfee-192.png","type":"image/png","sizes":"192x192"},{"src":"./putzfee-512.png","type":"image/png","sizes":"512x512"}]}
