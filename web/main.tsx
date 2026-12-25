@@ -9,6 +9,7 @@ import './extra.css'
 type Item={id:string,title:string,note:string,part:number}
 type Row={tasks:Item[],done:Record<string,boolean>,paid:boolean,generation:string}
 type Plan={tasks:Item[],version:number,days:Record<string,Row>}
+const lines=(text:string)=>text.split('\n').map(t=>t.trim()).filter(Boolean)
 const parts=['Grundreinigung','Böden','Bei Restzeit']
 const fmt=(d:string,o:Intl.DateTimeFormatOptions)=>new Date(d+'T12:00').toLocaleDateString('de-CH',o)
 const key=(d:Date)=>d.toISOString().slice(0,10)
@@ -51,9 +52,10 @@ function Editor({plan,day,close,refresh}:{plan:Plan,day:string,close:()=>void,re
   e.preventDefault();if(busy)return
   if(!open)pwd.current=String(new FormData(e.currentTarget).get('pw'))
   if(open&&(!items.length||items.some(t=>!t.title.trim())))return msg('Bitte gib jeder Aufgabe einen Titel.')
+  if(open&&items.some(t=>new Set(lines(t.note)).size!==lines(t.note).length))return msg('Eine Detailaufgabe kommt doppelt vor. Bitte unterscheide die beiden Zeilen.')
   wait(true);msg('')
   try{
-   const result=await rpc('settings',{pw:pwd.current,...(open?{items:items.map(t=>({...t,title:t.title.trim(),note:t.note.trim()})).sort((a,b)=>a.part-b.part),ver:base.version,target:also?day:null,gen:also?base.days[day]?.generation:null}:{})})
+   const result=await rpc('settings',{pw:pwd.current,...(open?{items:items.map(t=>({...t,title:t.title.trim(),note:lines(t.note).join('\n')})).sort((a,b)=>a.part-b.part),ver:base.version,target:also?day:null,gen:also?base.days[day]?.generation:null}:{})})
    if(result==='ok'){
     if(!open)unlock(true)
     else {await refresh();close()}
@@ -69,7 +71,9 @@ function Editor({plan,day,close,refresh}:{plan:Plan,day:string,close:()=>void,re
  <div className="line"><input required maxLength={120} id={t.id} aria-label={'Titel '+(i+1)} placeholder="Neue Aufgabe" value={t.title} onChange={e=>change(t.id,{title:e.target.value})}/>
  <button type="button" className="red" aria-label={t.title+' entfernen'} disabled={items.length===1} onClick={()=>edit(items.filter(x=>x.id!==t.id))}><Trash2/></button></div>
  <select aria-label="Bereich" value={t.part} onChange={e=>change(t.id,{part:Number(e.target.value)})}>{parts.map((p,j)=><option key={p} value={j+1}>{j+1} · {p}</option>)}</select>
- <textarea maxLength={2000} aria-label={'Hinweise '+(i+1)} placeholder="Hinweise (optional)" rows={2} value={t.note} onChange={e=>change(t.id,{note:e.target.value})}/>
+ <label className="detailEdit">Detailaufgaben · eine pro Zeile
+ <textarea maxLength={2000} aria-label={'Detailaufgaben '+(i+1)} placeholder="Optional" rows={Math.min(6,Math.max(2,lines(t.note).length))} value={t.note} onChange={e=>change(t.id,{note:e.target.value})}/>
+ </label>
  </fieldset>)}</div>
  <button type="button" className="add" disabled={items.length>=80} onClick={add}><Plus/>Aufgabe hinzufügen</button></>:<label>Passwort<input name="pw" type="password" autoComplete="current-password" autoFocus required/></label>}
  {err&&<p className="red" role="alert">{err}</p>}
@@ -124,10 +128,21 @@ export default function Home(){
  const error=state.includes('fehl')||state.includes('unterbrochen')
  function list(date:string,mini=false){
  const saved=days[date],tasks=saved?.tasks||plan.tasks
- return <div className={mini?'mini':'list'}>{tasks.map(({id,title,note,part},i)=><div key={id}>
+ return <div className={mini?'mini':'list'}>{tasks.map(({id,title,note,part},i)=>{
+ const details=[...new Set(lines(note))]
+ const points=details.filter(t=>saved?.done[id+':'+t]).length
+ const mixed=points>0&&points<details.length
+ return <div key={id}>
  {tasks[i-1]?.part!==part&&<h3>Teil {part} · {parts[part-1]}</h3>}
- <div className={'task '+(saved?.done[id]?'ticked':'')}><input type="checkbox" disabled={busy} checked={!!saved?.done[id]} onChange={()=>write(date,id)} aria-label={title}/><label><button disabled={busy} onClick={()=>write(date,id)}>{i+1}. {title}</button></label>
- {!!note&&<details><summary aria-label={'Hinweise zu '+title}><ChevronDown/></summary><p>{note}</p></details>}</div></div>)}
+ <div className={'task '+(saved?.done[id]?'ticked':'')}>
+ <input type="checkbox" ref={el=>{if(el)el.indeterminate=mixed}} disabled={busy} checked={!!saved?.done[id]} onChange={()=>write(date,id)} aria-label={title}/>
+ <label><button disabled={busy} onClick={()=>write(date,id)}>{i+1}. {title}</button></label>
+ {details.length>0&&<details className="subs" key={date+id}>
+ <summary aria-label={'Detailaufgaben zu '+title+', '+points+' von '+details.length+' erledigt'}><span>{points}/{details.length} Detailaufgaben</span><ChevronDown/></summary>
+ <div>{details.map((text,index)=>{
+ const k=id+':'+text,yes=!!saved?.done[k]
+ return <label key={k} className={'subrow '+(yes?'ticked':'')}><input type="checkbox" disabled={busy} checked={yes} onChange={()=>write(date,k)}/><span>{i+1}.{index+1}</span><span>{text}</span></label>
+ })}</div></details>}</div></div>})}
  <label className={'pay '+(saved?.paid?'ticked':'')}><input type="checkbox" disabled={busy} checked={!!saved?.paid} onChange={()=>write(date,'paid')}/>Bezahlt<Wallet/></label>
  {saved&&<button className="removeDay red" disabled={busy} onClick={()=>write(date,'remove')}><Trash2/>Tag löschen</button>}</div>
  }
