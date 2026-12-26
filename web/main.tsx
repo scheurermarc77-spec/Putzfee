@@ -154,13 +154,14 @@ export default function Home(){
   }catch{if(ticket===rev.current)status('Verbindung unterbrochen')}
  }
  useEffect(()=>{
-  const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())
+  const zurich=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'})
+  const d=zurich.format(new Date())
   setToday(d);select(d);setMonth(d.slice(0,7));sync()
-  const timer=setInterval(()=>{if(!document.hidden)sync()},6000)
-  const visible=()=>{if(!document.hidden)sync()}
+  const visible=()=>{if(!document.hidden){setToday(zurich.format(new Date()));sync()}}
+  const timer=setInterval(visible,6000)
   document.addEventListener('visibilitychange',visible)
-  window.addEventListener('focus',sync)
-  return ()=>{document.removeEventListener('visibilitychange',visible);clearInterval(timer);window.removeEventListener('focus',sync)}
+  window.addEventListener('focus',visible)
+  return ()=>{document.removeEventListener('visibilitychange',visible);clearInterval(timer);window.removeEventListener('focus',visible)}
  },[])
  async function stamp(date:string,action:Action){
   if(lock.current||!ready)return
@@ -239,12 +240,12 @@ export default function Home(){
  <div className="grid">{'Mo Di Mi Do Fr Sa So'.split(' ').map(s=><small key={s}>{s}</small>)}
  {Array.from({length:Math.ceil((offset+new Date(Date.UTC(y,m,0)).getUTCDate())/7)*7},(_,i)=>{
  const d=key(new Date(Date.UTC(y,m-1,i-offset+1)))
- return <button key={d} aria-label={d} aria-pressed={day===d} className={[d.startsWith(month)?'':'muted',days[d]?'saved':'',full(days[d])?'green':'',day===d?'active':'',d===today?'now':''].join(' ')} onClick={()=>{select(d);setMonth(d.slice(0,7));if(innerWidth<800)document.querySelector('article')?.scrollIntoView({behavior:'smooth'})}}>{Number(d.slice(-2))}</button>
+ return <button key={d} aria-label={d===today?'Heute, '+d:d} aria-current={d===today?'date':undefined} aria-pressed={day===d} className={[d.startsWith(month)?'':'muted',days[d]?'saved':'',full(days[d])?'green':'',day===d?'active':'',d===today?'now':''].join(' ')} onClick={()=>{select(d);setMonth(d.slice(0,7));if(innerWidth<800)document.querySelector('article')?.scrollIntoView({behavior:'smooth'})}}>{Number(d.slice(-2))}</button>
  })}</div>
  <footer><span>Gespeichert</span><span>Erledigt</span><button onClick={()=>{select(today);setMonth(today.slice(0,7))}}>Heute</button></footer></section>
  <section className="archive"><div className="line"><History/><h2>Gespeicherte Tage</h2><b>{Object.keys(days).length}</b></div>
  {!Object.keys(days).length&&<p>{ready?'Noch keine Tage gespeichert.':'Tage werden geladen …'}</p>}
- {Object.keys(days).sort().reverse().map(d=><div key={d}><button className={'entry '+(full(days[d])?'green':'')} aria-expanded={expanded===d} onClick={()=>{expand(expanded===d?'':d);select(d);setMonth(d.slice(0,7))}}><div>{fmt(d,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}<small>{days[d].paid?'Bezahlt':'Zahlung offen'}</small></div>{count(days[d])}/{days[d].tasks.length}<ChevronDown/></button>{expanded===d&&list(d,true)}</div>)}</section></aside>
+ {Object.keys(days).sort().reverse().map(d=><div key={d}><button className={'entry '+(full(days[d])?'green':'')} aria-expanded={expanded===d} onClick={()=>{expand(expanded===d?'':d);select(d);setMonth(d.slice(0,7))}}><div>{fmt(d,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}<small>{d===today?'Heute · ':''}{days[d].paid?'Bezahlt':'Zahlung offen'}</small></div>{count(days[d])}/{days[d].tasks.length}<ChevronDown/></button>{expanded===d&&list(d,true)}</div>)}</section></aside>
  <article className={full(row)?'complete':''}><div className="hero"><img src="./bucket.png" alt=""/><strong>{today===day?'Heute':'Putzplan'}</strong><h1>{fmt(day,{weekday:'long',day:'numeric',month:'long'})}</h1>
  <div className="progress">{n} von {total} Aufgaben erledigt<div><div style={{width:n/Math.max(total,1)*100+'%'}}/></div></div></div>
  <div className="body">{list(day)}

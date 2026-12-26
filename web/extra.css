@@ -105,3 +105,14 @@ body:has(dialog[open]){overflow:hidden}
 .editPoint .line span{font-size:14px;color:#584595;font-weight:600}
 .editPoint .line select{flex:1;min-width:0}
 .editSubs .add{font-size:14px;min-height:44px}
+
+.calendar .grid button.now {
+  outline: 2px solid #cc2447;
+  outline-offset: -2px;
+  border-radius: 50%;
+  font-weight: 750;
+}
+.calendar .grid button.now:not(.green) { background: #fff0f3; color: #b61a3b }
+.calendar .grid button.now.active:not(.green) { background: #cc2447; color: white }
+.calendar .grid button.now.active.green { box-shadow: 0 0 0 2px var(--purple) }
+.calendar footer button { color: #ba1c3e }
